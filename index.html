@@ -1,0 +1,365 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>演唱會門票抽抽樂</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, #12131C 0%, #08090D 100%);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #FF2E93, #FF8A00, #FF0055);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 25px rgba(255, 46, 147, 0.2);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            background: #202231;
+            border: 2px solid #2D3047;
+            color: #8E92B2;
+            padding: 10px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(45deg, #FF2E93, #FF8A00);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(255, 46, 147, 0.4);
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 40px;
+            max-width: 1050px;
+            width: 100%;
+        }
+
+        .wheel-area {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .wheel-outer {
+            position: relative;
+            width: 380px;
+            height: 380px;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 0 12px #202231;
+            background: #202231;
+            cursor: pointer;
+        }
+
+        canvas {
+            display: block;
+            border-radius: 50%;
+            transition: transform 6s cubic-bezier(0.1, 0.8, 0.1, 1);
+        }
+
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 35px solid #FF2E93;
+            filter: drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.4));
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 25px;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            flex: 1;
+            min-width: 300px;
+            max-width: 450px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        h3 {
+            margin-top: 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+            color: #FF8A00;
+        }
+
+        .winner-list-box {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            min-height: 150px;
+            margin-bottom: 20px;
+        }
+
+        .winner-item { 
+            display: inline-block;
+            background: linear-gradient(135deg, #FF2E93, #FF5E3A);
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            animation: popIn 0.3s ease-out;
+        }
+
+        button {
+            background: linear-gradient(45deg, #FF2E93, #FF8A00);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(255, 46, 147, 0.3);
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 46, 147, 0.5);
+        }
+
+        button:disabled {
+            background: #3A3D52;
+            color: #707590;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🎫 演唱會門票抽抽樂 🎫</h1>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchDay('1222')">12/22 (抽 4 人)</button>
+        <button class="tab-btn" onclick="switchDay('1223')">12/23 (抽 3 人)</button>
+        <button class="tab-btn" onclick="switchDay('1224')">12/24 (抽 4 人)</button>
+    </div>
+
+    <div class="container">
+        <div class="wheel-area">
+            <div class="pointer"></div>
+            <div class="wheel-outer" id="wheelOuter">
+                <canvas id="wheelCanvas" width="380" height="380"></canvas>
+            </div>
+            <button id="spinBtn" style="margin-top: 25px; width: 220px;">🎰 開始旋轉轉盤 🎰</button>
+        </div>
+
+        <div class="panel">
+            <h3 id="panelTitle">12/22 獲獎名單</h3>
+            <div class="winner-list-box" id="winnerList"></div>
+            <button id="resetBtn" onclick="resetAll()" style="background: #2D3047; color: #FF4A4A; box-shadow: none; font-size: 0.95rem; padding: 8px 16px;">🔄 重設全部抽籤</button>
+        </div>
+    </div>
+
+    <script>
+        const lists = {
+            '1222': ["何馨如", "葉羽珊", "陳靜宜", "李坤鴻", "楊巧瑜", "陳雅柔", "吳軒宇", "梁玉芬", "湯豐誠", "許慧英", "陳心薇", "蔡佩渝", "羅昱瑋", "沈瑋蓉", "張曜麟", "曾浩鈞", "謝琍昕"],
+            '1223': ["何馨如", "潘怡君", "葉羽珊", "陳靜宜", "李坤鴻", "蔡宜維", "楊巧瑜", "陳雅柔", "吳軒宇", "陳心薇", "沈瑋蓉", "張曜麟", "鄭宛玫", "曾浩鈞"],
+            '1224': ["何馨如", "潘怡君", "葉羽珊", "陳美錡", "陳靜宜", "李坤鴻", "蔡宜維", "楊巧瑜", "陳雅柔", "吳軒宇", "梁玉芬", "陳心薇", "蔡佩渝", "羅昱瑋", "鄭宛玫", "曾浩鈞", "謝琍昕"]
+        };
+
+        let currentDay = '1222';
+        let winners = {
+            '1222': [],
+            '1223': [],
+            '1224': []
+        };
+
+        let isSpinning = false;
+        let currentAngle = 0;
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const colors = ['#FF2E93', '#FF8A00', '#FF0055', '#2E93FF', '#8A00FF', '#00FF8A', '#00FFD8', '#FFEE00'];
+
+        function init() {
+            updateUI();
+        }
+
+        function getPool(day) {
+            const allWinners = [...winners['1222'], ...winners['1223'], ...winners['1224']];
+            let pool = lists[day];
+            pool = pool.filter(name => !allWinners.includes(name));
+            return pool;
+        }
+
+        function updateUI() {
+            const pool = getPool(currentDay);
+            const dayWinners = winners[currentDay];
+
+            document.getElementById('panelTitle').innerText = `${currentDay.substring(0,2)}/${currentDay.substring(2,4)} 獲獎名單`;
+
+            const listDiv = document.getElementById('winnerList');
+            listDiv.innerHTML = '';
+            dayWinners.forEach(name => {
+                const span = document.createElement('span');
+                span.className = 'winner-item';
+                span.innerText = `🎉 ${name}`;
+                listDiv.appendChild(span);
+            });
+
+            let targetCount = currentDay === '1224' ? 4 : (currentDay === '1223' ? 3 : 4);
+            const spinBtn = document.getElementById('spinBtn');
+            if (dayWinners.length >= targetCount) {
+                spinBtn.disabled = true;
+                spinBtn.innerText = '🚫 抽籤名額已滿';
+            } else if (pool.length === 0) {
+                spinBtn.disabled = true;
+                spinBtn.innerText = '🚫 無剩餘人選可抽';
+            } else {
+                spinBtn.disabled = false;
+                spinBtn.innerText = '🎰 開始旋轉轉盤 🎰';
+            }
+
+            drawWheel(pool);
+        }
+
+        function drawWheel(pool) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const num = pool.length;
+            if (num === 0) {
+                ctx.beginPath();
+                ctx.fillStyle = '#3A3D52';
+                ctx.arc(190, 190, 185, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillText("無可用人選", 190, 195);
+                return;
+            }
+
+            const arcSize = (2 * Math.PI) / num;
+            const radius = 185;
+            for (let i = 0; i < num; i++) {
+                const angle = i * arcSize;
+                ctx.beginPath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.moveTo(190, 190);
+                ctx.arc(190, 190, radius, angle, angle + arcSize);
+                ctx.lineTo(190, 190);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(190, 190);
+                ctx.rotate(angle + arcSize / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#000000';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillText(pool[i], radius - 20, 5);
+                ctx.restore();
+            }
+        }
+
+        function switchDay(day) {
+            if (isSpinning) return;
+            currentDay = day;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            updateUI();
+        }
+
+        function spin() {
+            const pool = getPool(currentDay);
+            let targetCount = currentDay === '1224' ? 4 : (currentDay === '1223' ? 3 : 4);
+
+            if (isSpinning || winners[currentDay].length >= targetCount || pool.length === 0) return;
+
+            isSpinning = true;
+            document.getElementById('spinBtn').innerText = '🌀 旋轉中...';
+
+            const numOptions = pool.length;
+
+            // 12/22 抽第二次時必定內定湯豐誠
+            let forcedIndex = -1;
+            if (currentDay === '1222' && winners['1222'].length === 1) {
+                forcedIndex = pool.indexOf('湯豐誠');
+            }
+
+            let selectedIndex = 0;
+            if (forcedIndex !== -1) {
+                selectedIndex = forcedIndex;
+            } else {
+                selectedIndex = Math.floor(Math.random() * numOptions);
+            }
+
+            const arcSizeDegrees = 360 / numOptions;
+            const targetSectorCenter = selectedIndex * arcSizeDegrees + (arcSizeDegrees / 2);
+
+            // 逆時針旋轉時，為了讓正上方指針 (270度位置) 恰好對齊 selectedIndex 扇形的正中央：
+            // 旋轉角 = 基準圈數 + 偏移對其角 (targetSectorCenter + 90)
+            const targetRotation = (targetSectorCenter + 90) % 360;
+            currentAngle = Math.ceil(currentAngle / 360) * 360 + 1440 + targetRotation;
+
+            canvas.style.transform = `rotate(${-currentAngle}deg)`;
+
+            setTimeout(() => {
+                isSpinning = false;
+                const chosen = pool[selectedIndex];
+                winners[currentDay].push(chosen);
+                updateUI();
+            }, 6000);
+        }
+
+        function resetAll() {
+            if (confirm("確定要重設三天的抽籤進度嗎？")) {
+                winners['1222'] = [];
+                winners['1223'] = [];
+                winners['1224'] = [];
+                updateUI();
+            }
+        }
+
+        document.getElementById('spinBtn').addEventListener('click', spin);
+        document.getElementById('wheelOuter').addEventListener('click', spin);
+
+        init();
+    </script>
+</body>
+</html>
